@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<body>
+
+<!--
+    Shared header for signed-in pages.
+    Usage: <header th:replace="~{fragments/layout :: appbar('home')}"></header>
+    'active' is one of: home, shifts, admin
+-->
+<header class="app-header" th:fragment="appbar(active)">
+
+    <a class="brand" th:href="@{/home-page}">
+        <span class="brand-mark">SM</span>
+        <span class="brand-text">Shift Master</span>
+    </a>
+
+    <nav class="app-nav">
+        <a th:href="@{/home-page}" th:classappend="${active == 'home'} ? 'active'">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg>
+            Home
+        </a>
+        <a th:href="@{/shift/dashboard}" th:classappend="${active == 'shifts'} ? 'active'">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            Shifts
+        </a>
+        <a sec:authorize="hasRole('ADMIN')" th:href="@{/admin/dashboard}" th:classappend="${active == 'admin'} ? 'active'">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            Admin
+        </a>
+    </nav>
+
+    <div class="user-chip" sec:authorize="isAuthenticated()"
+         th:with="name=${#authentication.name}">
+        <span class="user-name" th:text="${name}">user@example.com</span>
+        <span class="avatar" th:text="${#strings.substring(name, 0, 1)}">U</span>
+    </div>
+
+</header>
+
+</body>
+</html>

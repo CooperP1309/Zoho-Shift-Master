@@ -1,134 +1,198 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>Shift Dashboard</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shifts | Shift Master</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
+    <script th:src="@{/js/roster.js}" src="/js/roster.js" defer></script>
 </head>
 <body>
 
-<div>
-    <hr>
-        <p>
-            <a th:href="@{/home-page}">Go Back</a>
-        </p>
-    <hr>
-</div>
+<header th:replace="~{fragments/layout :: appbar('shifts')}"></header>
 
-<h1>Shift Dashboard</h1>
+<main class="container">
 
-<p><a th:href="@{/shift/dashboard}">Refresh Shifts</a></p>
+    <div class="page-header">
+        <div>
+            <h1>Shift dashboard</h1>
+            <p>Plan the week, arrange cover, and keep everyone in the loop on Cliq.</p>
+        </div>
+        <a class="btn btn-light btn-sm" th:href="@{/shift/dashboard}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 4v6h-6M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            Refresh
+        </a>
+    </div>
 
-<h2>Weekly Roster</h2>
+    <p th:if="${message}" th:text="${message}" class="alert alert-success">Roster saved.</p>
+    <p th:if="${error}" th:text="${error}" class="alert alert-danger">Something went wrong.</p>
 
-<p th:if="${message}" th:text="${message}" style="color: green"></p>
-<p th:if="${error}" th:text="${error}" style="color: red"></p>
+    <!-- ===================== WEEKLY ROSTER ===================== -->
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Weekly roster</h2>
+                <p>Pick who's on for each slot, then save. Each person gets their own colour.</p>
+            </div>
+        </div>
 
-<!-- Each select is named slot-{DAY}-{HH:mm}; ShiftController.saveShifts parses these -->
-<form id="roster-form" method="post" th:action="@{/shift/save}">
-    <input type="hidden" name="_csrf" th:value="${csrfToken}" />
-    <table border="1">
-        <thead>
-            <tr>
-                <th>Time</th>
-                <th th:each="day : ${days}"
-                    th:text="${#strings.capitalize(#strings.toLowerCase(day.name()))}"></th>
-            </tr>
-        </thead>
-        <tbody>
-            <tr th:each="row : ${rows}">
-                <th th:text="${row.label}"></th>
-                <td th:each="cell : ${row.cells}">
-                    <select th:name="|slot-${cell.day}-${row.startTime}|">
-                        <option value="" th:selected="${cell.staffId == null}">-- Unassigned --</option>
-                        <option th:each="member : ${staff}"
-                                th:value="${member.id}"
-                                th:text="${member.displayName}"
-                                th:selected="${member.id == cell.staffId}"></option>
-                    </select>
-                </td>
-            </tr>
-        </tbody>
-    </table>
-    <p><button type="submit">Save Roster</button></p>
-</form>
+        <!-- Each select is named slot-{DAY}-{HH:mm}; ShiftController.saveShifts parses these -->
+        <form id="roster-form" method="post" th:action="@{/shift/save}">
+            <input type="hidden" name="_csrf" th:value="${csrfToken}" />
 
-<h2>Cover a Shift</h2>
+            <div class="table-scroll">
+                <table class="table roster">
+                    <thead>
+                        <tr>
+                            <th>Time</th>
+                            <th th:each="day : ${days}"
+                                th:text="${#strings.capitalize(#strings.toLowerCase(day.name()))}">Monday</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="row : ${rows}">
+                            <th th:text="${row.label}">09:00 - 11:00</th>
+                            <td th:each="cell : ${row.cells}">
+                                <select class="form-control" th:name="|slot-${cell.day}-${row.startTime}|"
+                                        th:classappend="${cell.staffId == null} ? 'is-empty'">
+                                    <option value="" th:selected="${cell.staffId == null}">Unassigned</option>
+                                    <option th:each="member : ${staff}"
+                                            th:value="${member.id}"
+                                            th:text="${member.displayName}"
+                                            th:selected="${member.id == cell.staffId}"></option>
+                                </select>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
 
-<!-- ShiftController.queueCover; the next time this slot fires, the cover is notified instead -->
-<form method="post" th:action="@{/shift/cover}">
-    <input type="hidden" name="_csrf" th:value="${csrfToken}" />
-    <p>
-        <label>Staff
-            <select name="staffId" required>
-                <option value="">-- Select staff --</option>
-                <option th:each="member : ${staff}"
-                        th:value="${member.id}"
-                        th:text="${member.displayName}"></option>
-            </select>
-        </label>
-        <label>Day
-            <select name="day" required>
-                <option value="">-- Select day --</option>
-                <option th:each="day : ${days}"
-                        th:value="${day.name()}"
-                        th:text="${#strings.capitalize(#strings.toLowerCase(day.name()))}"></option>
-            </select>
-        </label>
-        <label>Slot
-            <select name="startTime" required>
-                <option value="">-- Select slot --</option>
-                <option th:each="slot : ${startTimes}"
-                        th:value="${slot.startTime}"
-                        th:text="${slot.label}"></option>
-            </select>
-        </label>
-    </p>
-    <p><button type="submit">Queue Cover</button></p>
-</form>
+            <div class="save-bar" id="save-bar">
+                <span class="status" id="save-status">All changes saved</span>
+                <button type="submit" class="btn btn-primary">Save roster</button>
+            </div>
+        </form>
+    </section>
 
-<h3>Queued Covers</h3>
+    <div class="grid-2">
 
-<p th:if="${#lists.isEmpty(covers)}">No covers queued.</p>
+        <!-- ===================== COVER ===================== -->
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Cover a shift</h2>
+                    <p>The next time this slot comes around, the cover is notified instead of the rostered person.</p>
+                </div>
+            </div>
 
-<table border="1" th:unless="${#lists.isEmpty(covers)}">
-    <thead>
-        <tr>
-            <th>Day</th>
-            <th>Slot</th>
-            <th>Covering</th>
-            <th>Rostered</th>
-            <th></th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr th:each="cover : ${covers}">
-            <td th:text="${#strings.capitalize(#strings.toLowerCase(cover.day.name()))}"></td>
-            <td th:text="${cover.label}"></td>
-            <td th:text="${cover.staffName}"></td>
-            <td th:text="${cover.rosteredName != null ? cover.rosteredName : '-- Unassigned --'}"></td>
-            <td>
-                <form method="post" th:action="@{/shift/cover/{id}/cancel(id=${cover.id})}">
+            <div class="panel-body">
+                <!-- ShiftController.queueCover -->
+                <form method="post" th:action="@{/shift/cover}" class="form-inline">
                     <input type="hidden" name="_csrf" th:value="${csrfToken}" />
-                    <button type="submit">Cancel</button>
+
+                    <div class="form-group">
+                        <label for="cover-staff" class="form-label">Staff</label>
+                        <select id="cover-staff" name="staffId" class="form-control" required>
+                            <option value="">Select staff</option>
+                            <option th:each="member : ${staff}"
+                                    th:value="${member.id}"
+                                    th:text="${member.displayName}"></option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cover-day" class="form-label">Day</label>
+                        <select id="cover-day" name="day" class="form-control" required>
+                            <option value="">Select day</option>
+                            <option th:each="day : ${days}"
+                                    th:value="${day.name()}"
+                                    th:text="${#strings.capitalize(#strings.toLowerCase(day.name()))}"></option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cover-slot" class="form-label">Slot</label>
+                        <select id="cover-slot" name="startTime" class="form-control" required>
+                            <option value="">Select slot</option>
+                            <option th:each="slot : ${startTimes}"
+                                    th:value="${slot.startTime}"
+                                    th:text="${slot.label}"></option>
+                        </select>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Queue cover</button>
                 </form>
-            </td>
-        </tr>
-    </tbody>
-</table>
+            </div>
 
-<h2>Staff</h2>
+            <div class="panel-header" style="border-top: 1px solid var(--border);">
+                <div>
+                    <h2>Queued covers</h2>
+                </div>
+                <span class="badge badge-teal badge-plain" th:text="${#lists.size(covers)}">0</span>
+            </div>
 
-<table border="1">
-    <thead>
-        <tr>
-            <th>Display Name</th>
-        </tr>
-    </thead>
-    <tbody>
-        <tr th:each="staff : ${staff}">
-            <td th:text="${staff.displayName}"></td>
-        </tr>
-    </tbody>
-</table>
+            <div class="empty-state" th:if="${#lists.isEmpty(covers)}">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                No covers queued.
+            </div>
+
+            <div class="table-scroll" th:unless="${#lists.isEmpty(covers)}">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Day</th>
+                            <th>Slot</th>
+                            <th>Covering</th>
+                            <th>Rostered</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="cover : ${covers}">
+                            <td th:text="${#strings.capitalize(#strings.toLowerCase(cover.day.name()))}">Monday</td>
+                            <td class="mono" th:text="${cover.label}">09:00 - 11:00</td>
+                            <td><span class="badge badge-teal" th:text="${cover.staffName}">Alice</span></td>
+                            <td>
+                                <span th:if="${cover.rosteredName != null}" th:text="${cover.rosteredName}">Bob</span>
+                                <span th:unless="${cover.rosteredName != null}" class="text-muted">Unassigned</span>
+                            </td>
+                            <td class="actions">
+                                <form method="post" th:action="@{/shift/cover/{id}/cancel(id=${cover.id})}">
+                                    <input type="hidden" name="_csrf" th:value="${csrfToken}" />
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- ===================== STAFF ===================== -->
+        <section class="panel">
+            <div class="panel-header">
+                <div>
+                    <h2>Staff</h2>
+                    <p>Slots assigned this week</p>
+                </div>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(staff)}">
+                No staff yet. An admin can add them from the admin dashboard.
+            </div>
+
+            <ul class="staff-list" th:unless="${#lists.isEmpty(staff)}">
+                <li th:each="member : ${staff}" th:attr="data-staff-id=${member.id}">
+                    <span class="swatch"></span>
+                    <span th:text="${member.displayName}">Alice</span>
+                    <span class="count">0 slots</span>
+                </li>
+            </ul>
+        </section>
+
+    </div>
+
+</main>
+
 </body>
 </html>

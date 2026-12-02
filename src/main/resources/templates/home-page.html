@@ -1,31 +1,49 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"></html>
-<html lang="en" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"></html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Home Page</title>
+    <title>Home | Shift Master</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}" href="/css/app.css">
 </head>
 <body>
 
-    <h1 th:text="${username != null} ? |Welcome back, ${username}| : 'Welcome back'">Welcome back</h1>
-    <p>This is a super simple website built with basic HTML. And yes, this isn't the landing page.</p>
+<header th:replace="~{fragments/layout :: appbar('home')}"></header>
 
-    <div sec:authorize="hasRole('ADMIN')">
-        <hr>
-            <p>
-                <a th:href="@{/admin/dashboard}">Admin Dashboard</a>
-            </p>
-        <hr>
+<main class="container">
+
+    <section class="welcome">
+        <h1 th:text="${username != null} ? |Welcome back, ${username}| : 'Welcome back'">Welcome back</h1>
+        <p>Here's where you keep the week covered. Update the roster, line up cover
+           for absences, and Shift Master handles the Zoho Cliq reminders.</p>
+    </section>
+
+    <div class="tiles">
+        <a class="tile" th:href="@{/shift/dashboard}">
+            <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+            </div>
+            <div>
+                <h3>Shift dashboard</h3>
+                <p>Edit the weekly roster and queue shift covers.</p>
+            </div>
+            <svg class="tile-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
+
+        <a class="tile" sec:authorize="hasRole('ADMIN')" th:href="@{/admin/dashboard}">
+            <div class="feature-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+            <div>
+                <h3>Admin dashboard</h3>
+                <p>Manage user accounts and the staff on the Cliq roster.</p>
+            </div>
+            <svg class="tile-arrow" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        </a>
     </div>
 
-    <div>
-        <hr>
-            <p>
-                <a th:href="@{/shift/dashboard}">Shift Dashboard</a>
-            </p>
-        <hr>
-    </div>
+</main>
 
 </body>
 </html>
